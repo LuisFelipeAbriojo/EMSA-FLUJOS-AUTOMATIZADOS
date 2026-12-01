@@ -154,7 +154,8 @@ def armar_flujo(clasificado: str, plantilla: str, empresa: str, anio: int, mes: 
     guardar_con_valores(wb, ruta_flujo, ev)
 
     controles: list[Control] = []
-    controles += saldos_contra_libro(wb, ev, asignadas, c.cuentas, saldos)
+    excluido = {h: c.neto_excluido(h) for h in c.cuentas.hoja} if not c.cuentas.empty else {}
+    controles += saldos_contra_libro(wb, ev, asignadas, c.cuentas, saldos, excluido)
     intereses: dict[str, float] = {}
     for o in overs:
         if o.fecha_abono is not None and o.fecha_abono.year == anio and o.fecha_abono.month == mes and o.interes:
@@ -180,7 +181,10 @@ def armar_flujo(clasificado: str, plantilla: str, empresa: str, anio: int, mes: 
         avisos=avisos + res.avisos + r.avisos, ajustes_quitados=r.ajustes_quitados,
         diferencia_cambio=_diferencia_de_cambio(wb, ev, r.hoja_mensual_nueva),
         variaciones=variaciones_total(wb['TOTAL'], ev, r.columna_nueva),
-        cuentas_sin_movimientos=cuentas_sin, vinculos_nuevos=res.vinculos_nuevos)
+        cuentas_sin_movimientos=cuentas_sin, vinculos_nuevos=res.vinculos_nuevos,
+        excluidos=[f'{x.hoja}: {x.fecha} – {x.concepto} – {x.tipo} {x.monto:,.2f}'
+                   for x in c.excluidos.itertuples()] if not c.excluidos.empty else [],
+        cambios_en_hojas=c.cambios_en_hojas)
     ruta_notas = os.path.join(salida, f'{empresa} NOTAS {NOMBRES[mes]} {anio}.xlsx')
     conteo = escribir_notas(ruta_notas, datos)
     log.info('%s: %s | errores %d, avisos %d, sin sección %d', empresa, nombre, conteo['errores'], conteo['avisos'], len(faltantes))

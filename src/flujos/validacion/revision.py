@@ -36,7 +36,9 @@ def _saldo_final(ws: Any, ev: Evaluador, cabecera: int) -> float | None:
 
 
 def saldos_contra_libro(wb: Workbook, ev: Evaluador, asignadas: dict[str, list[str]], cuentas: pd.DataFrame,
-                        saldos_anteriores: dict[str, float | None] | None = None) -> list[Control]:
+                        saldos_anteriores: dict[str, float | None] | None = None,
+                        excluido: dict[str, float] | None = None) -> list[Control]:
+    """`excluido`: por cuenta del libro, lo que movían los movimientos que el equipo excluyó del flujo."""
     controles = []
     for hoja, libros in asignadas.items():
         if hoja not in wb.sheetnames or len(libros) != 1:
@@ -47,9 +49,13 @@ def saldos_contra_libro(wb: Workbook, ev: Evaluador, asignadas: dict[str, list[s
         if fin is None or fila.empty:
             controles.append(Control(f'Saldo final {hoja}', False, 'No pude leer el saldo final de la hoja.', 'AVISO'))
             continue
-        esperado = float(fila.iloc[0].saldo_final or 0)
+        quitado = (excluido or {}).get(libros[0], 0.0)
+        esperado = round(float(fila.iloc[0].saldo_final or 0) - quitado, 2)
         dif = round(fin - esperado, 2)
         detalle = f'Flujo {fin:,.2f} y libro {esperado:,.2f}: diferencia {dif:,.2f}.' if abs(dif) > TOLERANCIA else ''
+        if quitado:
+            detalle = (detalle + f' El saldo del libro se tomó sin los movimientos excluidos a mano '
+                                 f'({quitado:,.2f}).').strip()
         anterior = (saldos_anteriores or {}).get(hoja)
         if detalle and anterior is not None:
             dif_inicial = round(anterior - float(fila.iloc[0].saldo_inicial or 0), 2)

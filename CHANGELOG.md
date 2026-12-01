@@ -11,6 +11,11 @@
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 
 ### Agregado
+- Las hojas por cuenta del Excel clasificado traen una columna CATEGORIA con lista desplegable y una columna EXCLUIR.
+  Se puede corregir ahí o en MOVIMIENTOS; si se cambió en los dos lados, manda la hoja de la cuenta.
+- **EXCLUIR:** un movimiento con SI no entra al flujo. Queda tachado y al final de su hoja, y el armado lo lista en las
+  notas y descuenta su efecto del saldo del libro en el control de saldo final.
+- Armar flujo toma las correcciones de las hojas por cuenta sin necesidad de regenerar.
 - Empresa **RENE**: su libro bancos ya se clasifica. Como aún no tiene flujos en el histórico, el modelo puede
   proponerle cualquier categoría que usen las demás empresas, hasta que su primer flujo entre al histórico.
 - Regla **PAGO CTS**: los egresos que dicen CTS van a esa sección aunque el modelo no la conozca, porque el histórico
@@ -20,6 +25,7 @@
 - Aviso de diferencia entre el saldo final de TOTAL y el de la hoja mensual.
 
 ### Cambiado
+- "Actualizar hojas por cuenta" pasa a llamarse **Regenerar** y toma también las correcciones hechas en cada hoja.
 - Al subir archivos, cada selección se suma a las anteriores, así se pueden elegir desde distintas carpetas. La lista permite quitar uno o todos.
 
 ## 0.3.0

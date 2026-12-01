@@ -68,6 +68,13 @@ Una configuración local no versionada puede agregarse con la variable `FLUJOS_C
 - Todas las líneas de la hoja mensual llegan a TOTAL.
 - Saldo final de TOTAL contra la hoja mensual, como aviso porque los flujos cerrados también suelen traer esa diferencia.
 - Movimientos sin sección y filas que siguieron por revisar.
+- Movimientos excluidos a mano: no entran al flujo, se listan en las notas y el saldo del libro se compara sin ellos.
+
+## Correcciones en el Excel clasificado
+`clasificacion/ediciones.py` junta lo corregido en MOVIMIENTOS y en las hojas por cuenta. Cada fila de una hoja por
+cuenta guarda, en dos columnas ocultas, la categoría y la exclusión con las que se generó. Si la columna visible ya no
+coincide, la fila se corrigió en la hoja y esa corrección manda. La llave de cada fila es cuenta, fila del libro y tipo.
+La usan Regenerar y Armar flujo, así el resultado no depende de haber regenerado.
 
 ## Histórico
 - **Entrada:** `.zip` con flujos cerrados y `historico.csv` vigente.

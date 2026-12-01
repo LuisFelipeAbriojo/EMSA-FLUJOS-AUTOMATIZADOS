@@ -37,6 +37,8 @@ class DatosNotas:
     variaciones: list[tuple[str, float, float]] = field(default_factory=list)
     cuentas_sin_movimientos: list[str] = field(default_factory=list)
     vinculos_nuevos: list[str] = field(default_factory=list)
+    excluidos: list[str] = field(default_factory=list)
+    cambios_en_hojas: list[str] = field(default_factory=list)
 
 
 def variaciones_total(ws: Any, ev: Any, col_nueva: str | None) -> list[tuple[str, float, float]]:
@@ -81,6 +83,7 @@ def escribir_notas(ruta: str, d: DatosNotas) -> dict[str, int]:
         ('Controles aprobados', sum(c.aprobado for c in d.controles)), ('Errores', len(errores)), ('Avisos', len(avisos)),
         ('Filas que siguieron por revisar', len(d.por_revisar)), ('Avisos del libro bancos', len(d.alertas_fechas)),
         ('Movimientos sin sección en el flujo', len(d.sin_seccion)),
+        ('Movimientos excluidos a mano', len(d.excluidos)),
         ('Ajustes a mano del mes anterior retirados', len(d.ajustes_quitados)),
     ]
     for i, (a, b) in enumerate(filas, 3):
@@ -109,6 +112,8 @@ def escribir_notas(ruta: str, d: DatosNotas) -> dict[str, int]:
     grupos = [('Libro bancos', d.alertas_fechas), ('Armado', d.avisos),
               ('Vínculo nuevo en la hoja mensual', d.vinculos_nuevos),
               ('Cuenta sin movimientos', d.cuentas_sin_movimientos),
+              ('Excluido a mano (no está en el flujo)', d.excluidos),
+              ('Corregido en la hoja de la cuenta', d.cambios_en_hojas),
               ('Ajuste a mano retirado', [f'{h}!{c}: {m} (era del mes anterior)' for h, c, m in d.ajustes_quitados])]
     for tipo, lista in grupos:
         for x in lista:

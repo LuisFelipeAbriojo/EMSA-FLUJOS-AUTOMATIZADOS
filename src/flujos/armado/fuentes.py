@@ -13,6 +13,7 @@ import pandas as pd
 
 from flujos.armado.estructura import Bloque, Estructura, Fila, compensa_intereses, interes_va_en_abono
 from flujos.armado.overnight import Overnight, emparejar
+from flujos.clasificacion.ediciones import leer_movimientos
 from flujos.clasificacion.reglas import secciones_por_operacion, tipo_operacion
 from flujos.lectura.normalizar import banco, categoria, es_overnight, moneda, norm
 
@@ -27,6 +28,15 @@ class Clasificado:
     cuentas: pd.DataFrame
     overnights: pd.DataFrame
     alertas: list[str] = field(default_factory=list)
+    excluidos: pd.DataFrame = field(default_factory=pd.DataFrame)  # marcados con SI en EXCLUIR: no entran al flujo
+    cambios_en_hojas: list[str] = field(default_factory=list)  # correcciones hechas en las hojas por cuenta
+
+    def neto_excluido(self, hoja: str) -> float:
+        """Lo que los excluidos de una cuenta del libro movían en su saldo."""
+        if self.excluidos.empty:
+            return 0.0
+        e = self.excluidos[self.excluidos.hoja == hoja]
+        return round(float(e[e.tipo == 'INGRESO'].monto.sum() - e[e.tipo == 'EGRESO'].monto.sum()), 2)
 
 
 def leer_clasificado(ruta: str) -> Clasificado:
@@ -35,11 +45,12 @@ def leer_clasificado(ruta: str) -> Clasificado:
     faltan = [h for h in ('MOVIMIENTOS', 'RESUMEN') if h not in wb.sheetnames]
     if faltan:
         raise ValueError(f'"{ruta.rsplit("/", 1)[-1]}" no es un Excel clasificado: le falta la hoja {faltan[0]}.')
-    mv = pd.read_excel(ruta, sheet_name='MOVIMIENTOS')
-    mov = pd.DataFrame(dict(
+    mv, cambios = leer_movimientos(ruta)
+    todos = pd.DataFrame(dict(
         hoja=mv.CUENTA, moneda=mv.MONEDA, fecha=pd.to_datetime(mv.FECHA).dt.date, concepto=mv.CONCEPTO, tipo=mv.TIPO,
-        monto=mv.MONTO, categoria=mv.CATEGORIA.astype(str).map(categoria), revisar=mv.REVISAR.fillna('') == 'SI',
+        monto=mv.MONTO, categoria=mv.CATEGORIA.astype(str).map(categoria), revisar=mv.REVISAR == 'SI',
         nota=mv.NOTA.fillna(''), fila=mv['FILA EN LIBRO']))
+    mov, excluidos = todos[~mv.EXCLUIR].reset_index(drop=True), todos[mv.EXCLUIR].reset_index(drop=True)
     filas = []
     alertas = []
     for r in wb['RESUMEN'].iter_rows(min_row=5, values_only=True):
@@ -53,7 +64,7 @@ def leer_clasificado(ruta: str) -> Clasificado:
         overnights = pd.read_excel(ruta, sheet_name=HOJA_OVERNIGHTS)
         if not overnights.empty:
             overnights['fecha'] = pd.to_datetime(overnights.fecha).dt.date
-    return Clasificado(mov, pd.DataFrame(filas), overnights, alertas)
+    return Clasificado(mov, pd.DataFrame(filas), overnights, alertas, excluidos, cambios)
 
 
 def overnights_del_clasificado(c: Clasificado) -> list[Overnight]:

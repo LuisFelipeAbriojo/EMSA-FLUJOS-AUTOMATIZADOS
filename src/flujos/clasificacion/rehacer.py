@@ -10,6 +10,7 @@ from typing import Any
 import openpyxl
 import pandas as pd
 
+from flujos.clasificacion.ediciones import leer_movimientos
 from flujos.reportes.excel_clasificado import MESES, escribir
 
 log = logging.getLogger(__name__)
@@ -25,7 +26,7 @@ def rehacer(archivos: Iterable[str], modelo: Any, umbral: float = 0.9) -> None:
             raise ValueError(f'"{nombre}" no parece un Excel clasificado: se espera un nombre como '
                              f'"ICP FLUJO SETIEMBRE 2026 CLASIFICADO.xlsx".')
         mes, anio = MESES.index(m.group(1)), int(m.group(2))
-        mv = pd.read_excel(f, sheet_name='MOVIMIENTOS')
+        mv, cambios = leer_movimientos(f)
         # saldos y cuentas desde la hoja RESUMEN
         wb = openpyxl.load_workbook(f, data_only=False)
         ws = wb['RESUMEN']
@@ -47,9 +48,13 @@ def rehacer(archivos: Iterable[str], modelo: Any, umbral: float = 0.9) -> None:
             categoria=mv.CATEGORIA.astype(str).str.strip().str.upper(),
             confianza=mv.CONFIANZA, alternativa=mv.ALTERNATIVA, origen=mv.ORIGEN, aviso=mv.NOTA.fillna(''),
             operacion=mv['Nº OPERACION'], cheque=mv['CH/Nº'], fila_origen=mv['FILA EN LIBRO'],
-            itf_misma_fila=mv.NOTA.fillna('').str.contains('misma fila').astype(int), concepto_padre=''))
+            itf_misma_fila=mv.NOTA.fillna('').astype(str).str.contains('misma fila').astype(int), concepto_padre='',
+            excluir=mv.EXCLUIR))
         # lo que el equipo revisó ya no está "por revisar"
         mov.loc[mov.confianza < umbral, ['confianza', 'origen']] = [1.0, 'revisado']
         overnights = pd.read_excel(f, sheet_name='OVERNIGHTS') if 'OVERNIGHTS' in wb.sheetnames else None
         escribir(f, emp, anio, mes, mov, cuentas, modelo, umbral, overnights)
-        log.info('%s: hojas por cuenta rehechas con %d movimientos.', emp, len(mov))
+        for c in cambios:
+            log.info('  %s', c)
+        log.info('%s: regenerado con %d movimientos (%d excluidos, %d cambios hechos en las hojas por cuenta).',
+                 emp, len(mov), int(mov.excluir.sum()), len(cambios))
