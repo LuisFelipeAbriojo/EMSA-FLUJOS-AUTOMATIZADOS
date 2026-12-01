@@ -20,6 +20,14 @@ def _es_formula(v: object) -> bool:
     return isinstance(v, str) and v.startswith('=')
 
 
+def _suma_de_la_seccion(m: re.Match[str], b: Bloque) -> str:
+    """SUM(D40) en una sección de las filas 40-41 pasa a SUM(D40:D41). Un rango fuera de la sección no se toca."""
+    col, ini, col2, fin = m.group(1), int(m.group(2)), m.group(3), int(m.group(4) or m.group(2))
+    if (col2 is None or col2.lstrip('$') == col.lstrip('$')) and b.primera <= ini <= fin <= b.ultima:
+        return f'SUM({col}{b.primera}:{col}{b.ultima})'
+    return m.group(0)
+
+
 def reemplazar_bloques(ws: Worksheet, e: Estructura, contenido: Sequence[list[Fila]]) -> MapaFilas:
     """Escribe en cada bloque sus filas nuevas y devuelve cómo se movió cada fila anterior.
 
@@ -28,12 +36,11 @@ def reemplazar_bloques(ws: Worksheet, e: Estructura, contenido: Sequence[list[Fi
     """
     bloques = list(e.bloques)
     largos = []
-    for b in bloques:  # =SUM(C38) en una sección de una fila: debe crecer con la sección
-        rango = rf'SUM({{}}{b.primera}:{{}}{b.ultima})'
+    for b in bloques:  # =SUM(C38) o =SUM(D40) que suma solo parte de su sección: debe crecer con la sección
         for (f, _), celda in ws._cells.items():
             if f == b.ultima and _es_formula(celda.value):
-                celda.value = re.sub(rf'SUM\((\$?[A-Z]+\$?){b.ultima}\)',
-                                     lambda m, plantilla=rango: plantilla.format(m.group(1), m.group(1)), celda.value)
+                celda.value = re.sub(r'SUM\((\$?[A-Z]+)\$?(\d+)(?::(\$?[A-Z]+)\$?(\d+))?\)',
+                                     lambda m, b=b: _suma_de_la_seccion(m, b), celda.value)
     for b, filas in zip(bloques, contenido, strict=True):
         actual = b.ultima - b.primera + 1
         # una sección vacía conserva su espacio; si no, tantas filas como movimientos

@@ -26,6 +26,7 @@ from flujos.armado.rodar import (
     rodar_mensual,
     rodar_total,
 )
+from flujos.lectura.normalizar import categoria
 from flujos.validacion.evaluador import separar_referencia
 
 log = logging.getLogger(__name__)
@@ -58,6 +59,13 @@ def filas_vinculadas(wb: Any, mensual: str) -> dict[str, set[int]]:
                         if m:
                             salida.setdefault(h, set()).add(int(m.group(1)))
     return salida
+
+
+def _linea_por_nombre(ws: Any, cat: str) -> int | None:
+    """La única fila de la hoja mensual cuyo rótulo es esa categoría ("CTS" en la hoja = sección PAGO CTS)."""
+    filas = {c.row for c in ws._cells.values() if c.column <= 3 and isinstance(c.value, str)
+             and not c.value.startswith('=') and categoria(c.value) == cat}
+    return filas.pop() if len(filas) == 1 else None
 
 
 def completar_vinculos(wb: Any, mensual: str, res: Resultado, hoja: str, e: Estructura,
@@ -93,6 +101,8 @@ def completar_vinculos(wb: Any, mensual: str, res: Resultado, hoja: str, e: Estr
                     if celda is not None:
                         destino = celda.row
                         break
+        if destino is None:  # ninguna cuenta tiene vinculada la sección (ej. PAGO CTS): la línea con su mismo nombre
+            destino = _linea_por_nombre(ws, b.categoria)
         if destino is None:
             res.avisos.append(f'{hoja}: la sección {b.titulo} tiene movimientos y no sé a qué línea de la hoja mensual va.')
             continue

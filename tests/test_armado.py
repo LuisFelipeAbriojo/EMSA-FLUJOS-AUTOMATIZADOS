@@ -429,3 +429,48 @@ def test_control_de_total_sin_saldo_no_rompe_el_armado():
 def test_control_pasa_si_todas_las_lineas_llegan_a_total():
     wb = _mensual_y_total(True)
     assert all(c.aprobado for c in total_contra_mensual(wb, Evaluador(wb), 'SETIEMBRE', 'B'))
+
+
+def test_suma_de_parte_de_la_seccion_crece_con_ella():
+    import re
+
+    from flujos.armado.estructura import Bloque
+    from flujos.armado.reacomodo import _suma_de_la_seccion
+    b = Bloque('PAGO CTS', 39, 40, 41, 41, 'EGRESO')
+    patron = r'SUM\((\$?[A-Z]+)\$?(\d+)(?::(\$?[A-Z]+)\$?(\d+))?\)'
+    def rehacer(f):
+        return re.sub(patron, lambda m: _suma_de_la_seccion(m, b), f)
+    assert rehacer('=SUM(D40)') == '=SUM(D40:D41)'
+    assert rehacer('=SUM(D41)') == '=SUM(D40:D41)'
+    assert rehacer('=SUM(D30:D35)') == '=SUM(D30:D35)'  # fuera de la sección: no se toca
+
+
+def test_titulo_con_un_espacio_en_concepto_sigue_siendo_titulo():
+    wb = openpyxl.Workbook()
+    w = wb.active
+    w['A7'], w['B7'], w['C7'], w['D7'] = 'FECHA', 'CONCEPTO', 'DEBE', 'HABER'
+    w['A8'] = 'PAGO HABERES'
+    w['A9'], w['B9'], w['D9'] = D(2026, 10, 1), 'PLANILLA', 10.0
+    w['E10'] = '=SUM(D9:D10)'
+    w['A12'], w['B12'] = 'PAGO PROVEEDORES', ' '
+    w['A13'], w['B13'], w['D13'] = D(2026, 10, 2), 'LOTE', 20.0
+    w['E14'] = '=SUM(D13:D14)'
+    assert [b.categoria for b in analizar(w).bloques] == ['PAGO HABERES', 'PAGO PROVEEDORES']
+
+
+def test_seccion_que_nadie_vincula_va_a_la_linea_de_su_mismo_nombre(tmp_path):
+    ruta = plantilla(tmp_path / 'p.xlsx')
+    wb = openpyxl.load_workbook(ruta)
+    w = wb['BCP SOLES']
+    w['A11'] = 'PAGO CTS'  # sección vacía en todas las cuentas, como la CTS fuera de mayo y noviembre
+    w['C12'], w['D12'] = None, None
+    w['E12'] = '=SUM(D12:D12)'
+    w['C14'], w['D14'] = '=SUM(C8:C13)', '=SUM(D8:D13)'
+    w['D16'] = '=+D5+C14-D14'
+    w['D6'] = '=+D16'
+    wb['AGOSTO']['B12'] = 'CTS'
+    wb.save(ruta)
+    movs = {'BCP SOLES': {'PAGO CTS': [Fila(D(2026, 9, 9), 'CTS TLC 1', None, 340.0)]}}
+    res = armar(ruta, 'ICP', 2026, 9, TC_SET, _fuente(movs))
+    assert any('PAGO CTS' in x for x in res.vinculos_nuevos)
+    assert Evaluador(res.libro).valor('SETIEMBRE', 'D12') == pytest.approx(100.0)

@@ -7,6 +7,11 @@
   listan en los avisos del libro bancos.
 - Los movimientos reales del día 1 del mes siguiente ya no se pasan al mes que se cierra por tener un provisionado del
   mes debajo de la línea.
+- Un título de sección con un espacio en blanco en CONCEPTO ya no se confunde con un movimiento: antes la sección
+  entera se pegaba a la de arriba (ESSA BCP-009, PAGO PROVEEDORES).
+- Un subtotal como `=SUM(D40)` que suma solo la primera fila de su sección crece con la sección.
+- Una sección con movimientos que ninguna cuenta vincula (ej. PAGO CTS fuera de mayo y noviembre) se vincula a la
+  línea de la hoja mensual que tiene su mismo nombre.
 - El saldo inicial del mes nuevo en TOTAL siempre sigue al saldo final del mes anterior, aunque la columna ya trajera otra fórmula.
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 

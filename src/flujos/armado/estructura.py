@@ -107,6 +107,8 @@ def analizar(ws: Worksheet) -> Estructura | None:
 
     for f in range(f0 + 1, ultima_hoja + 1):
         fecha, concepto = valor(ws, f, cf), valor(ws, f, cc)
+        if isinstance(concepto, str) and not concepto.strip():
+            concepto = None  # un espacio suelto en CONCEPTO no le quita a la fila ser el título de su sección
         debe, haber = valor(ws, f, cd), valor(ws, f, ch)
         # fila de totales: una suma de DEBE o HABER que abarca desde arriba de las secciones
         if _es_formula(debe) or _es_formula(haber):
