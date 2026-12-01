@@ -12,6 +12,7 @@ def test_norm_quita_tildes_y_espacios():
     ('ICP SET 2026.xlsx', 'ICP'),
     ('RESUMEN FLUJO ESSA AGOSTO-2026.xlsx', 'ESSA'),
     ('FLUJO CAJA T1 OCTUBRE 2026.xlsx', 'T1'),
+    ('RENE SET 2026 (1).xlsx', 'RENE'),
     ('OTRA COSA.xlsx', None),
 ])
 def test_empresa_de(nombre, esperado):

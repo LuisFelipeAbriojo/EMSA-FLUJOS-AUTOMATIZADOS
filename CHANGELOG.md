@@ -16,6 +16,11 @@
 - **EXCLUIR:** un movimiento con SI no entra al flujo. Queda tachado y al final de su hoja, y el armado lo lista en las
   notas y descuenta su efecto del saldo del libro en el control de saldo final.
 - Armar flujo toma las correcciones de las hojas por cuenta sin necesidad de regenerar.
+- Empresa **RENE**: su libro bancos ya se clasifica. Como aún no tiene flujos en el histórico, el modelo puede
+  proponerle cualquier categoría que usen las demás empresas, hasta que su primer flujo entre al histórico.
+- Regla **PAGO CTS**: los egresos que dicen CTS van a esa sección aunque el modelo no la conozca, porque el histórico
+  no tiene meses de pago de CTS. Las transferencias, comisiones, retenciones judiciales y EAR quedan fuera de la regla.
+  Las reglas viven en `config.toml`, y lo que el modelo había propuesto queda como alternativa.
 - Control de líneas de la hoja mensual que no llegan a TOTAL.
 - Aviso de diferencia entre el saldo final de TOTAL y el de la hoja mensual.
 

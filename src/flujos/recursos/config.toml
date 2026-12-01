@@ -4,7 +4,7 @@
 umbral_revision = 0.9
 
 [empresas]
-codigos = ["REVO", "ECSA", "ESSA", "SBSA", "ONE", "ICP", "ELSA", "ECNA", "T1"]
+codigos = ["REVO", "ECSA", "ESSA", "SBSA", "ONE", "ICP", "ELSA", "ECNA", "T1", "RENE"]
 
 # Se revisan en este orden; el primero que calce gana.
 [[bancos]]
@@ -73,6 +73,19 @@ bancos_en_dolares_por_defecto = ["PICH", "SANT", "GNB", "BCI"]
 "OTROS INGRESOS" = "OTROS INGRESOS"
 "DUAS" = "PAGO DUAS"
 "AFP" = "PAGO AFP"
+"CTS" = "PAGO CTS"
+"PAGO DE CTS" = "PAGO CTS"
+"DEPOSITO CTS" = "PAGO CTS"
+"DEPOSITOS CTS" = "PAGO CTS"
+
+# Categorías que se pagan pocas veces al año (CTS en mayo y noviembre): su sección existe en el flujo pero suele
+# estar vacía, así que el histórico no las tiene y el modelo no las conoce. Si el concepto calza con `patron` y no con
+# `excluir`, la categoría la pone la regla. Lo excluido (transferencias, comisiones...) lo sigue clasificando el modelo.
+[[reglas]]
+categoria = "PAGO CTS"
+tipo = "EGRESO"
+patron = '\bCTS\b'
+excluir = '\bBCR\b|COMISION|RET\.? ?JUD|\bEAR\b|\b(?:REVO|ECSA|ESSA|SBSA|ONE|ICP|ELSA|ECNA|T1|RENE)\b'
 
 # Dentro de estas secciones se ordena por tipo de operación y luego por fecha.
 [transferencias]

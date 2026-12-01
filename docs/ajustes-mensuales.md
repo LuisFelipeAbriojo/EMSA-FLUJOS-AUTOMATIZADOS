@@ -42,6 +42,7 @@ Hay tres formas de registrar el interés overnight, según la hoja:
 | REVO | R1:R2 | No | Tiene una hoja oculta `obras`. |
 | SBSA | R3:S3 | Sí | Algunas hojas tienen dos cuadros lado a lado. |
 | T1 | G3:G4 | No | |
+| RENE | Por confirmar | No | Agregada en diciembre de 2026, con pocos movimientos. Aún no hay flujo suyo en el histórico. |
 
 El orden de TC actual y anterior cambia entre empresas: el armado lo deduce de las fórmulas. Las filas de cada hoja Over están en `src/flujos/recursos/config.toml`.
 

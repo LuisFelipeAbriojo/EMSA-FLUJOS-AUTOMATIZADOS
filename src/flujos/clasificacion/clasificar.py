@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 
+from flujos.clasificacion.reglas import aplicar_reglas
 from flujos.lectura.libros import leer_con_overnights
 from flujos.lectura.normalizar import empresa_de
 from flujos.reportes.excel_clasificado import MESES, escribir
@@ -36,7 +37,7 @@ def clasificar(archivos: Iterable[str], anio: int, mes: int, modelo: Any, salida
         if mov.empty:
             log.warning('  %-5s sin movimientos en %s %s', emp, MESES[mes], anio)
             continue
-        pred = modelo.predict(mov)
+        pred = aplicar_reglas(mov, modelo.predict(mov))
         mov = pd.concat([mov.reset_index(drop=True), pred], axis=1)
         ruta = os.path.join(salida, f'{emp} FLUJO {MESES[mes]} {anio} CLASIFICADO.xlsx')
         mov = escribir(ruta, emp, anio, mes, mov, cuentas, modelo, umbral, overnights)
