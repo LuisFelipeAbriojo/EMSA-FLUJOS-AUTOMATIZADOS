@@ -16,7 +16,10 @@ Carga `modelo_web.pkl` (instantáneo) o el `historico.csv` vigente (entrena en u
 ### 2. Clasificar
 1. Arrastra los libros bancos del mes, un `.xlsx` por empresa con la empresa en el nombre: `ICP OCT 2026.xlsx`.
 2. Elige el mes y pulsa **Clasificar**. Sale un Excel clasificado por empresa.
-3. **Revisa la hoja MOVIMIENTOS** de cada uno. Las filas amarillas tienen confianza baja. La columna CATEGORIA tiene lista desplegable.
+3. **Revisa las categorías** de cada uno. Las filas amarillas tienen confianza baja. Puedes corregir en la hoja MOVIMIENTOS
+   o en la hoja de cada cuenta: las dos tienen la columna CATEGORIA con lista desplegable.
+4. Si un movimiento no debe entrar al flujo, pon **SI en EXCLUIR**. Queda tachado, y en las notas del armado.
+5. Opcional: en **Regenerar**, sube el Excel corregido para ver cada fila en su sección. Puedes repetirlo las veces que quieras.
 
 ### 3. Armar flujo
 1. Arrastra, por empresa, el Excel clasificado ya revisado y el RESUMEN FLUJO del mes anterior.

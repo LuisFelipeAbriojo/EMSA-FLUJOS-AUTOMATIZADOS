@@ -209,11 +209,11 @@ $('bA').onclick = () => trabajar('iA', 'Armando el flujo… puede tardar un par 
   descargas('dA', r.salidas, s => s.nombre.endsWith('.zip'));
 });
 
-// ---------- opcional del paso 2: rehacer las hojas por cuenta ----------
-$('bR').onclick = () => trabajar('iR', 'Actualizando las hojas por cuenta…', async (info) => {
+// ---------- paso 2: regenerar el clasificado con las correcciones ----------
+$('bR').onclick = () => trabajar('iR', 'Regenerando con tus correcciones…', async (info) => {
   const r = await llamar('rehacer_clasificados', ['$rutas', Number($('umbral').value) / 100], await leer(revisados));
   info.className = 'info ok';
-  info.textContent = `✔ Excel actualizados: ${r.valor.archivos}. Descárgalos aquí abajo.`;
+  info.textContent = `✔ Excel regenerados: ${r.valor.archivos}. Descárgalos aquí abajo.`;
   descargas('dR', r.salidas);
 });
 

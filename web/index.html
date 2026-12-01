@@ -27,7 +27,8 @@
   <section id="s2" class="bloqueado">
     <div class="cab"><span class="num">2</span><h2>Clasificar</h2></div>
     <p class="ayuda">Sube los libros bancos del mes, un .xlsx por empresa (por ejemplo <i>ICP OCT 2026.xlsx</i>). El nombre del archivo debe incluir la empresa.
-      Luego <b>revisa las categorías en la hoja MOVIMIENTOS</b> de cada Excel clasificado, sobre todo las filas amarillas.</p>
+      Luego <b>revisa las categorías</b> de cada Excel clasificado, sobre todo las filas amarillas. Puedes corregir en la hoja
+      MOVIMIENTOS o en la hoja de cada cuenta, con la desplegable CATEGORIA. Pon <b>SI en EXCLUIR</b> para que un movimiento no entre al flujo.</p>
     <div class="zona" data-input="f2"><input type="file" id="f2" accept=".xlsx" multiple>Arrastra aquí los libros o haz clic para elegirlos. Puedes agregarlos de a uno, desde distintas carpetas.</div>
     <ul class="lista" id="l2"></ul>
     <div class="fila">
@@ -38,12 +39,12 @@
     <div class="info" id="i2"></div>
     <div class="tabla" id="t2"></div>
     <div class="descargas" id="d2"></div>
-    <details class="opcional"><summary>Opcional: actualizar las hojas por cuenta después de corregir</summary>
-      <p class="ayuda">Si quieres ver tus correcciones también en las hojas por cuenta del Excel clasificado, súbelo aquí.
-        No hace falta para armar el flujo, que lee directamente la hoja MOVIMIENTOS.</p>
+    <details class="opcional"><summary>Regenerar el Excel clasificado con tus correcciones</summary>
+      <p class="ayuda">Súbelo aquí para ver cada movimiento corregido en su sección y los excluidos al final de su hoja.
+        Puedes corregir y regenerar las veces que quieras. No hace falta para armar el flujo: el paso 3 toma las correcciones tal cual.</p>
       <div class="zona" data-input="fR"><input type="file" id="fR" accept=".xlsx" multiple>Arrastra aquí los Excel clasificados ya corregidos. Puedes agregarlos de a uno, desde distintas carpetas.</div>
       <ul class="lista" id="lR"></ul>
-      <div class="fila"><button class="sec" id="bR" disabled>Actualizar hojas por cuenta</button></div>
+      <div class="fila"><button class="sec" id="bR" disabled>Regenerar</button></div>
       <div class="info" id="iR"></div>
       <div class="descargas" id="dR"></div>
     </details>
