@@ -2,6 +2,11 @@
 
 ## 0.3.1 (sin publicar)
 ### Corregido
+- Lo que está debajo de la línea roja de cada hoja del libro bancos (provisionados: planillas, AFP, compras previstas,
+  cuotas futuras) ya no entra al clasificado ni al flujo, aunque tenga fecha del mes. Los que tienen fecha del mes se
+  listan en los avisos del libro bancos.
+- Los movimientos reales del día 1 del mes siguiente ya no se pasan al mes que se cierra por tener un provisionado del
+  mes debajo de la línea.
 - El saldo inicial del mes nuevo en TOTAL siempre sigue al saldo final del mes anterior, aunque la columna ya trajera otra fórmula.
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 

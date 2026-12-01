@@ -39,6 +39,12 @@ flowchart TD
 
 Una configuración local no versionada puede agregarse con la variable `FLUJOS_CONFIG`.
 
+## Lectura del libro bancos
+- Cada hoja de banco tiene una **línea roja** (borde rojo grueso en una fila vacía) debajo del último movimiento que ya
+  salió en el extracto. Lo de abajo son provisionados y no se lee: ni movimientos, ni saldo, ni fechas fuera de lugar.
+- Los provisionados con fecha del mes se avisan en el RESUMEN del clasificado y en las notas.
+- Si una hoja no tiene línea roja, las filas debajo de un bloque de 3 o más filas vacías se marcan para revisar.
+
 ## Clasificador
 1. **Memoria:** si un concepto de la misma empresa y tipo fue consistente, se repite su categoría.
 2. **Modelo:** regresión logística sobre el texto del concepto, códigos, empresa, banco, moneda y rango de monto. Solo propone categorías que esa empresa ya usó.

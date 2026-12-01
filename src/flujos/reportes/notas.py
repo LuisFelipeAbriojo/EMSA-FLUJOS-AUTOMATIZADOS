@@ -79,7 +79,7 @@ def escribir_notas(ruta: str, d: DatosNotas) -> dict[str, int]:
         ('Resultado', 'LISTO PARA REVISAR' if not errores else f'{len(errores)} CONTROLES SIN PASAR'),
         ('TC de fin de mes', d.tc), ('TC del mes anterior', d.tc_anterior),
         ('Controles aprobados', sum(c.aprobado for c in d.controles)), ('Errores', len(errores)), ('Avisos', len(avisos)),
-        ('Filas que siguieron por revisar', len(d.por_revisar)), ('Fechas sospechosas', len(d.alertas_fechas)),
+        ('Filas que siguieron por revisar', len(d.por_revisar)), ('Avisos del libro bancos', len(d.alertas_fechas)),
         ('Movimientos sin sección en el flujo', len(d.sin_seccion)),
         ('Ajustes a mano del mes anterior retirados', len(d.ajustes_quitados)),
     ]
@@ -106,7 +106,7 @@ def escribir_notas(ruta: str, d: DatosNotas) -> dict[str, int]:
     _titulo(w, 'Puntos a mirar')
     _cabecera(w, 3, ['TIPO', 'DETALLE'])
     i = 4
-    grupos = [('Fecha sospechosa', d.alertas_fechas), ('Armado', d.avisos),
+    grupos = [('Libro bancos', d.alertas_fechas), ('Armado', d.avisos),
               ('Vínculo nuevo en la hoja mensual', d.vinculos_nuevos),
               ('Cuenta sin movimientos', d.cuentas_sin_movimientos),
               ('Ajuste a mano retirado', [f'{h}!{c}: {m} (era del mes anterior)' for h, c, m in d.ajustes_quitados])]

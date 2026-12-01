@@ -63,6 +63,24 @@ def _num(v: Any) -> float | None:
     return None
 
 
+def _borde_rojo(lado: Any) -> bool:
+    """Borde grueso rojo: el equipo lo baja cada día debajo del último movimiento que ya salió en el extracto."""
+    if lado is None or lado.style != 'thick' or lado.color is None:
+        return False
+    color = lado.color
+    if color.type == 'rgb':
+        return isinstance(color.rgb, str) and color.rgb.upper().endswith('FF0000')
+    return color.type == 'indexed' and color.indexed in (2, 10)  # rojo de la paleta antigua
+
+
+def _linea_roja(celdas: Any) -> bool:
+    for celda in celdas:
+        borde = getattr(celda, 'border', None)
+        if borde is not None and (_borde_rojo(borde.top) or _borde_rojo(borde.bottom)):
+            return True
+    return False
+
+
 def leer_empresa(ruta: str, anio: int, mes: int, empresa: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Devuelve (movimientos DataFrame, cuentas DataFrame con saldos)."""
     mov, cuentas, _ = leer_con_overnights(ruta, anio, mes, empresa)
@@ -71,7 +89,12 @@ def leer_empresa(ruta: str, anio: int, mes: int, empresa: str | None = None) -> 
 
 def leer_con_overnights(ruta: str, anio: int, mes: int,
                         empresa: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Como leer_empresa, y además los overnights de este mes y sus vecinos: los cargos y abonos pueden cruzar de mes."""
+    """Como leer_empresa, y además los overnights de este mes y sus vecinos: los cargos y abonos pueden cruzar de mes.
+
+    Lo que está debajo de la línea roja de cada hoja son provisionados (pagos previstos, saldos mínimos, cuotas
+    futuras): no entra como movimiento, ni al saldo, ni a la detección de fechas fuera de lugar. Los que tienen fecha
+    del mes se avisan en las alertas de la cuenta.
+    """
     empresa = empresa or empresa_de(PurePath(ruta).name)
     wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
     ini_mes = dt.date(anio, mes, 1)
@@ -80,7 +103,8 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
     desde = dt.date(anio - (mes == 1), (mes - 2) % 12 + 1, 1)
     hasta = dt.date(fin_mes.year + (fin_mes.month == 12), fin_mes.month % 12 + 1, 1)
     for ws in wb.worksheets:
-        filas = list(ws.iter_rows(values_only=True))
+        crudas = list(ws.iter_rows())
+        filas = [tuple(getattr(x, 'value', None) for x in r) for r in crudas]
         cab = None
         for i, r in enumerate(filas[:15]):
             n = [norm(x) if x is not None else '' for x in r]
@@ -99,12 +123,27 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
         mon = moneda(ws.title, texto_cab)
         saldo_ini, saldo_fin, n_mov, deb, hab = None, None, 0, 0.0, 0.0
         visto_mes = False  # el saldo inicial es el de la fila justo antes del primer movimiento del mes
-        vacias, suelto = 0, False   # filas debajo de un bloque vacío = posibles proyectados
+        vacias, suelto = 0, False   # sin línea roja: filas debajo de un bloque vacío = posibles proyectados
+        # La línea roja es la última fila vacía con borde rojo grueso. Lo de abajo son provisionados.
+        # (Las hojas antiguas también usan bordes rojos sobre filas con datos: esas no cuentan.)
+        corte = None
+        provisionados = []
+        for k, (r, celdas) in enumerate(zip(filas[i0 + 1:], crudas[i0 + 1:], strict=True), start=i0 + 2):
+            r = list(r) + [None] * 20
+            vacia = (leer_fecha(r[c['FECHA']]) is None and not r[c['CONCEPTO']]
+                     and not _num(r[c['DEBE']]) and not _num(r[c['HABER']]))
+            if vacia and _linea_roja(celdas):
+                corte = k
         # 1ª pasada: filas con fecha, para detectar fechas fuera de lugar
         fechadas = []
         for k, r in enumerate(filas[i0 + 1:], start=i0 + 2):
             r = list(r) + [None] * 20
             f = leer_fecha(r[c['FECHA']])
+            if corte is not None and k > corte:
+                monto = _num(r[c['DEBE']]) or _num(r[c['HABER']])
+                if f is not None and ini_mes <= f < fin_mes and monto:
+                    provisionados.append(f"fila {k} {f:%d/%m} {str(r[c['CONCEPTO']] or '').strip()} {monto:,.2f}")
+                continue
             if f is None:
                 if not r[c['CONCEPTO']] and not _num(r[c['DEBE']]) and not _num(r[c['HABER']]):
                     vacias += 1
@@ -119,6 +158,9 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
             return x.year * 12 + x.month
 
         alertas = []
+        if provisionados:
+            alertas.append(f'{ws.title}: {len(provisionados)} provisionado(s) con fecha de {ini_mes:%m/%Y} debajo de la '
+                           f'línea roja; no se consideran (' + '; '.join(provisionados) + ')')
         tramos = []  # [inicio, fin) de filas consecutivas con el mismo mes
         for i, it in enumerate(fechadas):
             if tramos and ym(fechadas[tramos[-1][0]][2]) == ym(it[2]):
@@ -150,7 +192,7 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
                     if monto and monto > 1:
                         overnights.append(dict(hoja=ws.title, banco=banco(ws.title), moneda=mon, fecha=f,
                                                concepto=str(r[c['CONCEPTO']]).strip(), tipo=tipo, monto=round(monto, 2)))
-            if vac >= 3 and saldo_ini is not None:
+            if corte is None and vac >= 3 and saldo_ini is not None:
                 suelto = True
             s = _num(r[c['SALDO']]) if 'SALDO' in c else None
             if f < ini_mes:

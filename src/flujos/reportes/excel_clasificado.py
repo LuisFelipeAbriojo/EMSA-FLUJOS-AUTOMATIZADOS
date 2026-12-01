@@ -84,7 +84,7 @@ def escribir(ruta: str, empresa: str, anio: int, mes: int, mov: pd.DataFrame, cu
             Font(italic=True, color='666666')
     alertas = [x for a in cuentas.get('alertas', pd.Series(dtype=str)).fillna('') for x in a.split(' | ') if x]
     if alertas:
-        ws.cell(fin + 2, 1, 'FECHAS SOSPECHOSAS EN EL LIBRO (conviene corregirlas en el libro bancos):').font = \
+        ws.cell(fin + 2, 1, 'AVISOS DEL LIBRO BANCOS (fechas sospechosas y provisionados que no se consideran):').font = \
             Font(bold=True, color='C00000')
         for i, x in enumerate(alertas):
             ws.cell(fin + 3 + i, 1, '• ' + x).font = Font(color='C00000')
