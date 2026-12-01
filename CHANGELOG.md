@@ -11,6 +11,9 @@
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 
 ### Agregado
+- Regla **PAGO CTS**: los egresos que dicen CTS van a esa sección aunque el modelo no la conozca, porque el histórico
+  no tiene meses de pago de CTS. Las transferencias, comisiones, retenciones judiciales y EAR quedan fuera de la regla.
+  Las reglas viven en `config.toml`, y lo que el modelo había propuesto queda como alternativa.
 - Control de líneas de la hoja mensual que no llegan a TOTAL.
 - Aviso de diferencia entre el saldo final de TOTAL y el de la hoja mensual.
 

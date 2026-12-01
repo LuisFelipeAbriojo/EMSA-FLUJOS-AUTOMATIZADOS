@@ -93,3 +93,25 @@ def _privacidad():
 ])
 def test_candado_de_privacidad(ruta, contenido, bloquea):
     assert bool(_privacidad().revisar(ruta, contenido)) is bloquea
+
+
+def test_regla_pago_cts_donde_el_modelo_no_la_conoce():
+    import pandas as pd
+
+    from flujos.clasificacion.reglas import aplicar_reglas
+    mov = pd.DataFrame(dict(
+        concepto=['Cts tlc 6189', 'PAGO CTS O/B CCE 009577151', 'COMISION CTS O/B CCE 009577151', 'BCR AL BBVA (CTS)',
+                  'RET JUD - CTS', 'ABONO DE ECSA ( VAC. GRATIF. Y CTS PERSONAL)', 'TRANSF. A ICP POR CTS',
+                  'PAGO PLANILLA'],
+        tipo=['EGRESO', 'EGRESO', 'EGRESO', 'EGRESO', 'EGRESO', 'INGRESO', 'EGRESO', 'EGRESO'],
+        itf_misma_fila=0))
+    pred = pd.DataFrame(dict(categoria='PAGO HABERES', confianza=0.6, alternativa='OTROS', origen='modelo'),
+                         index=range(len(mov)))
+    res = aplicar_reglas(mov, pred)
+    assert list(res.categoria == 'PAGO CTS') == [True, True, False, False, False, False, False, False]
+    assert res.alternativa[0] == 'PAGO HABERES' and res.origen[0] == 'regla'
+
+
+def test_seccion_cts_con_otro_nombre_es_la_misma():
+    from flujos.lectura.normalizar import categoria
+    assert categoria('CTS') == categoria('Pago CTS') == 'PAGO CTS'

@@ -48,7 +48,7 @@ Una configuración local no versionada puede agregarse con la variable `FLUJOS_C
 ## Clasificador
 1. **Memoria:** si un concepto de la misma empresa y tipo fue consistente, se repite su categoría.
 2. **Modelo:** regresión logística sobre el texto del concepto, códigos, empresa, banco, moneda y rango de monto. Solo propone categorías que esa empresa ya usó.
-3. **Reglas:** el ITF de la misma fila va siempre a ITF. Una fila con un mes distinto al de sus vecinas se cuenta según su ubicación y se marca para revisar.
+3. **Reglas:** el ITF de la misma fila va siempre a ITF. Las categorías que se pagan pocas veces al año, como PAGO CTS, salen de las reglas de `config.toml`: su sección del flujo suele estar vacía y por eso el histórico no las tiene. Una fila con un mes distinto al de sus vecinas se cuenta según su ubicación y se marca para revisar.
 
 ## Armado
 1. `estructura.py` detecta cabecera, secciones, subtotales y totales de cada hoja de banco.
