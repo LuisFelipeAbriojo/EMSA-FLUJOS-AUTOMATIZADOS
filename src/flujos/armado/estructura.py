@@ -73,6 +73,14 @@ def _es_monto_con_formula(v: Any) -> bool:
     return isinstance(v, str) and bool(re.match(r'=\+?\d', v))
 
 
+_VINCULO = re.compile(r"=\+?(?:'[^']+'!|[\w.]+!)?\$?[A-Z]{1,3}\$?\d+")
+
+
+def _es_vinculo(v: Any) -> bool:
+    """=+F19, =E17 o ='BBVA$'!E22: apunta a una sola celda, no es un monto ni una suma."""
+    return isinstance(v, str) and bool(_VINCULO.fullmatch(v.strip()))
+
+
 def _es_monto(v: Any) -> bool:
     return (isinstance(v, (int, float)) and not isinstance(v, bool)) or _es_formula(v)
 
@@ -119,15 +127,25 @@ def analizar(ws: Worksheet) -> Estructura | None:
                 break
         titulo = next((valor(ws, f, c) for c in range(1, cf + 1)
                        if isinstance(valor(ws, f, c), str) and valor(ws, f, c).strip()), None)
-        es_titulo = (titulo is not None and not _es_formula(titulo) and not _es_fecha(fecha) and concepto is None
-                     and not _es_monto(debe) and not _es_monto(haber))
+        rotulo = titulo is not None and not _es_formula(titulo) and not _es_fecha(fecha) and concepto is None
+        subtotal = next((c for c in range(ch + 1, ch + 4) if _es_formula(valor(ws, f, c))), None)
+        # INTERESES OVERNIGHT de SBSA: el título lleva un vínculo (=+F19) en DEBE o HABER en vez de estar vacío
+        con_vinculo = (_es_vinculo(debe) or _es_vinculo(haber)) and not (_es_monto(debe) and not _es_vinculo(debe)) \
+            and not (_es_monto(haber) and not _es_vinculo(haber))
+        if rotulo and con_vinculo and subtotal is not None:  # título, vínculo y subtotal en la misma fila
+            cerrar()
+            m = re.search(r'SUM\(\$?([A-Z]+)\$?\d+', str(valor(ws, f, subtotal)))
+            columna = range_boundaries(f'{m.group(1)}1')[0] if m else None
+            bloques.append(Bloque(titulo.strip(), f, f, f, f, INGRESO if columna == cd else EGRESO if columna == ch
+                                  else None))
+            continue
+        es_titulo = rotulo and (con_vinculo or (not _es_monto(debe) and not _es_monto(haber)))
         if es_titulo:
             cerrar()
             actual = dict(titulo=titulo.strip(), fila=f, datos=[], sub=None, tipo=None)
             continue
         if actual is None:
             continue
-        subtotal = next((c for c in range(ch + 1, ch + 4) if _es_formula(valor(ws, f, c))), None)
         hay_dato = _es_fecha(fecha) or _es_monto(debe) or _es_monto(haber) or concepto is not None
         if actual['sub'] is None and (subtotal is not None or hay_dato or valor(ws, f, ch + 1) is not None):
             actual['datos'].append(f)
@@ -165,9 +183,12 @@ def compensa_intereses(ws: Worksheet, e: Estructura, b: Bloque) -> bool:
 
 
 def interes_va_en_abono(ws: Worksheet, e: Estructura, intereses: Bloque) -> bool:
-    """La sección de intereses es solo un total (C375 = +F47): el detalle está en HABER de cada abono."""
-    v = valor(ws, intereses.ultima, e.col_debe)
-    return _es_formula(v) and not _es_monto_con_formula(v)
+    """La sección de intereses es solo un total (C375 = +F47): el detalle está en HABER de cada abono.
+
+    El vínculo puede estar en la fila del subtotal o en la del título (SBSA: C32 = +F19).
+    """
+    return any(_es_formula(v) and not _es_monto_con_formula(v)
+               for v in (valor(ws, intereses.ultima, e.col_debe), valor(ws, intereses.fila_titulo, e.col_debe)))
 
 
 def filas_de_bloque(ws: Worksheet, e: Estructura, b: Bloque, valores: Worksheet | None = None) -> list[Fila]:

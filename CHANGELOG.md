@@ -10,6 +10,8 @@
 - Un título de sección con un espacio en blanco en CONCEPTO ya no se confunde con un movimiento: antes la sección
   entera se pegaba a la de arriba (ESSA BCP-009, PAGO PROVEEDORES).
 - Un subtotal como `=SUM(D40)` que suma solo la primera fila de su sección crece con la sección.
+- La sección INTERESES OVERNIGHT con el vínculo en la misma fila del título (SBSA: `C22 = +F19`) ya no pierde su
+  título, y el interés overnight vuelve a registrarse en el abono.
 - Una sección con movimientos que ninguna cuenta vincula (ej. PAGO CTS fuera de mayo y noviembre) se vincula a la
   línea de la hoja mensual que tiene su mismo nombre.
 - El saldo inicial del mes nuevo en TOTAL siempre sigue al saldo final del mes anterior, aunque la columna ya trajera otra fórmula.

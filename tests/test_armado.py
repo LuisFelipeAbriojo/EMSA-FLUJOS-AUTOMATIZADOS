@@ -474,3 +474,35 @@ def test_seccion_que_nadie_vincula_va_a_la_linea_de_su_mismo_nombre(tmp_path):
     res = armar(ruta, 'ICP', 2026, 9, TC_SET, _fuente(movs))
     assert any('PAGO CTS' in x for x in res.vinculos_nuevos)
     assert Evaluador(res.libro).valor('SETIEMBRE', 'D12') == pytest.approx(100.0)
+
+
+def test_seccion_de_una_fila_con_titulo_vinculo_y_subtotal():
+    wb = openpyxl.Workbook()
+    w = wb.active
+    w['A7'], w['B7'], w['C7'], w['D7'] = 'FECHA', 'CONCEPTO', 'DEBE', 'HABER'
+    w['A9'] = 'ABONO TRANSF CTAS'
+    w['A10'], w['B10'], w['C10'] = D(2026, 10, 1), 'OVERNIGHT DEL 1 AL 2', 100.0
+    w['E11'], w['F11'] = '=SUM(C10:C11)-F11', '=SUM(D10:D11)'
+    w['A13'], w['C13'], w['E13'] = 'INTERESES OVERNIGHT', '=+F11', '=SUM(C13)'
+    w['A15'] = 'DEPOSITOS'
+    w['A16'], w['B16'], w['C16'] = D(2026, 10, 2), 'DEPOSITO', 5.0
+    w['E17'] = '=SUM(C16:C17)'
+    e = analizar(w)
+    assert [(b.categoria, b.fila_titulo, b.ultima, b.tipo) for b in e.bloques] == [
+        ('ABONO TRANSF. CTAS', 9, 11, 'INGRESO'), ('INTERESES OVERNIGHT', 13, 13, 'INGRESO'), ('DEPOSITOS', 15, 17, 'INGRESO')]
+
+
+def test_titulo_con_vinculo_y_subtotal_en_la_fila_siguiente():
+    from flujos.armado.estructura import interes_va_en_abono
+    wb = openpyxl.Workbook()
+    w = wb.active
+    w['A7'], w['B7'], w['C7'], w['D7'] = 'FECHA', 'CONCEPTO', 'DEBE', 'HABER'
+    w['A9'] = 'ABONO TRANSF CTAS'
+    w['A10'], w['B10'], w['C10'] = D(2026, 10, 1), 'OVERNIGHT DEL 1 AL 2', 100.0
+    w['E11'], w['F11'] = '=SUM(C10:C11)-F11', '=SUM(D10:D11)'
+    w['A13'], w['C13'] = 'INTERESES OVERNIGHT', '=+F11'
+    w['E14'] = '=SUM(C13)'
+    e = analizar(w)
+    intereses = next(b for b in e.bloques if b.categoria == 'INTERESES OVERNIGHT')
+    assert (intereses.fila_titulo, intereses.ultima) == (13, 14)
+    assert interes_va_en_abono(w, e, intereses)

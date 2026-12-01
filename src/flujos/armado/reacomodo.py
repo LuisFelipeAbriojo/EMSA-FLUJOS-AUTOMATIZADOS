@@ -101,6 +101,11 @@ def reemplazar_bloques(ws: Worksheet, e: Estructura, contenido: Sequence[list[Fi
                     origen = celdas.get((b.ultima, c))
                     if origen is not None and _es_formula(origen.value):
                         nuevas[(f, c)].value = origen.value
+            if n == 0 and b.fila_titulo == b.primera:  # sección de una fila: el título está en la misma fila
+                for c in columnas:
+                    origen = celdas.get((b.primera, c))
+                    if origen is not None and origen.value is not None and not _es_formula(origen.value):
+                        nuevas[(f, c)].value = origen.value
             filas = contenido[i]
             if n < len(filas):
                 fila = filas[n]
