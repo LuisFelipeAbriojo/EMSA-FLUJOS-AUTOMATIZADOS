@@ -191,7 +191,10 @@ def repartir(mov: pd.DataFrame, e: Estructura, vinculadas: set[int], overs: list
 
 
 def _bloque_intereses(bloques: list[Bloque], vinculadas: set[int]) -> int | None:
+    """La sección de intereses overnight; si la hoja no tiene, OTROS INGRESOS (REVO SANT$)."""
     iguales = [i for i, b in enumerate(bloques) if b.categoria.startswith(PREFIJO_INTERESES)]
+    if not iguales:
+        iguales = [i for i, b in enumerate(bloques) if b.categoria == 'OTROS INGRESOS' and b.tipo != 'EGRESO']
     if not iguales:
         return None
     return next((i for i in iguales if bloques[i].ultima in vinculadas), iguales[0])

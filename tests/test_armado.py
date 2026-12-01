@@ -506,3 +506,30 @@ def test_titulo_con_vinculo_y_subtotal_en_la_fila_siguiente():
     intereses = next(b for b in e.bloques if b.categoria == 'INTERESES OVERNIGHT')
     assert (intereses.fila_titulo, intereses.ultima) == (13, 14)
     assert interes_va_en_abono(w, e, intereses)
+
+
+def test_sin_seccion_de_intereses_el_overnight_va_a_otros_ingresos():
+    """REVO SANT$: el abono queda como capital y el interés va a OTROS INGRESOS."""
+    from flujos.armado.fuentes import repartir
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'SANT$'
+    ws.append(['FECHA', 'CONCEPTO', 'DEBE', 'HABER'])
+    for f, (titulo, col) in enumerate([('ABONO TRANSF CTAS', 'C'), ('OTROS INGRESOS', 'C'),
+                                       ('CARGO TRANSF CTAS', 'D')]):
+        r = 3 + f * 3
+        ws[f'A{r}'] = titulo
+        ws[f'A{r + 1}'] = dt.datetime(2026, 8, 1)
+        ws[f'B{r + 1}'] = 'X'
+        ws[f'E{r + 1}'] = f'=SUM({col}{r + 1}:{col}{r + 1})'
+    e = analizar(ws)
+    t = 'OVERNIGHT DEL 6 AL 7 TASA 2.60%'
+    mov = pd.DataFrame([dict(_mov_over('SANT$', dt.date(2026, 9, 6), t, 'EGRESO', 100000.0),
+                             categoria=e.bloques[2].categoria, fila=10),
+                        dict(_mov_over('SANT$', dt.date(2026, 9, 7), t, 'INGRESO', 100007.13),
+                             categoria=e.bloques[0].categoria, fila=11)])
+    contenido, sin_seccion, avisos = repartir(mov, e, set(), emparejar(mov), ['SANT$'], ws, (2026, 9))
+    assert sin_seccion.empty and not avisos
+    assert [f.debe for f in contenido[0]] == [100000.0]
+    assert [f.debe for f in contenido[1]] == [7.13]
+    assert [f.haber for f in contenido[2]] == [100000.0]
