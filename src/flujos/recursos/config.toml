@@ -4,7 +4,7 @@
 umbral_revision = 0.9
 
 [empresas]
-codigos = ["REVO", "ECSA", "ESSA", "SBSA", "ONE", "ICP", "ELSA", "ECNA", "T1"]
+codigos = ["REVO", "ECSA", "ESSA", "SBSA", "ONE", "ICP", "ELSA", "ECNA", "T1", "RENE"]
 
 # Se revisan en este orden; el primero que calce gana.
 [[bancos]]
@@ -85,7 +85,7 @@ bancos_en_dolares_por_defecto = ["PICH", "SANT", "GNB", "BCI"]
 categoria = "PAGO CTS"
 tipo = "EGRESO"
 patron = '\bCTS\b'
-excluir = '\bBCR\b|COMISION|RET\.? ?JUD|\bEAR\b|\b(?:REVO|ECSA|ESSA|SBSA|ONE|ICP|ELSA|ECNA|T1)\b'
+excluir = '\bBCR\b|COMISION|RET\.? ?JUD|\bEAR\b|\b(?:REVO|ECSA|ESSA|SBSA|ONE|ICP|ELSA|ECNA|T1|RENE)\b'
 
 # Dentro de estas secciones se ordena por tipo de operación y luego por fecha.
 [transferencias]

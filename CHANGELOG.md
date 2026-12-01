@@ -11,6 +11,8 @@
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 
 ### Agregado
+- Empresa **RENE**: su libro bancos ya se clasifica. Como aún no tiene flujos en el histórico, el modelo puede
+  proponerle cualquier categoría que usen las demás empresas, hasta que su primer flujo entre al histórico.
 - Regla **PAGO CTS**: los egresos que dicen CTS van a esa sección aunque el modelo no la conozca, porque el histórico
   no tiene meses de pago de CTS. Las transferencias, comisiones, retenciones judiciales y EAR quedan fuera de la regla.
   Las reglas viven en `config.toml`, y lo que el modelo había propuesto queda como alternativa.
