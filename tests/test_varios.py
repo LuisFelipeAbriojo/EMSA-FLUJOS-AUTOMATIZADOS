@@ -115,3 +115,17 @@ def test_regla_pago_cts_donde_el_modelo_no_la_conoce():
 def test_seccion_cts_con_otro_nombre_es_la_misma():
     from flujos.lectura.normalizar import categoria
     assert categoria('CTS') == categoria('Pago CTS') == 'PAGO CTS'
+
+
+def test_la_categoria_del_libro_manda_sobre_el_modelo():
+    import pandas as pd
+
+    from flujos.clasificacion.reglas import aplicar_categoria_libro
+    mov = pd.DataFrame(dict(concepto=['HYSTER', 'ITF', 'OTRO'], tipo=['EGRESO'] * 3,
+                            categoria_libro=['TRANSF EXTERIOR - REPUESTOS', 'TRANSF EXTERIOR - REPUESTOS', None],
+                            itf_misma_fila=[0, 1, 0]))
+    pred = pd.DataFrame(dict(categoria=['PAGO PROVEEDORES', 'ITF', 'GASTOS BANCARIOS'], confianza=[0.5, 1.0, 0.7],
+                             origen=['modelo'] * 3, alternativa=[None] * 3))
+    out = aplicar_categoria_libro(mov, pred)
+    assert list(out.categoria) == ['TRANSF. EXTERIOR REPUESTOS', 'ITF', 'GASTOS BANCARIOS']
+    assert out.origen[0] == 'libro' and out.alternativa[0] == 'PAGO PROVEEDORES'

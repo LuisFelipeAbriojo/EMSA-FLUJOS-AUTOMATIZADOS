@@ -15,6 +15,7 @@ from flujos.armado.estructura import Bloque, Estructura, Fila, compensa_interese
 from flujos.armado.overnight import Overnight, emparejar
 from flujos.clasificacion.ediciones import leer_movimientos
 from flujos.clasificacion.reglas import secciones_por_operacion, tipo_operacion
+from flujos.config import cargar
 from flujos.lectura.normalizar import banco, categoria, es_overnight, moneda, norm
 
 log = logging.getLogger(__name__)
@@ -121,6 +122,14 @@ def _categoria_fm(r: dict[str, Any], e: Estructura) -> str:
     return next((o for o in opciones if o in categorias), r['categoria'])
 
 
+def _comision_exterior(r: dict[str, Any], cat: str) -> float | None:
+    """BCP e IBK cobran la comisión dentro de la transferencia al exterior en dólares: se separa a GASTOS BANCARIOS."""
+    if r['tipo'] != 'EGRESO' or r.get('moneda') != 'USD' or not cat.startswith('TRANSF. EXTERIOR'):
+        return None
+    comision = cargar().get('comision_transf_exterior', {}).get(banco(str(r['hoja'])))
+    return float(comision) if comision and r['monto'] > comision else None
+
+
 def repartir(mov: pd.DataFrame, e: Estructura, vinculadas: set[int], overs: list[Overnight],
              hojas_libro: list[str], ws: Any = None,
              periodo: tuple[int, int] | None = None) -> tuple[list[list[Fila]], pd.DataFrame, list[str]]:
@@ -153,6 +162,13 @@ def repartir(mov: pd.DataFrame, e: Estructura, vinculadas: set[int], overs: list
         if es_fm and e.col_fecha > 1:
             fila.otros[1] = re.sub(r'^FM\s*', '', str(r['hoja'])).upper()
         contenido[i].append(fila)
+        comision = _comision_exterior(r, cat)
+        g = elegir('GASTOS BANCARIOS', 'EGRESO') if comision else None
+        if comision and g is not None:
+            fila.haber = round(fila.haber - comision, 2)
+            contenido[g].append(Fila(fila.fecha, 'COM TRANSF EXTERIOR', None, comision))
+        elif comision:
+            avisos.append(f'{e.hoja}: no hay sección GASTOS BANCARIOS para la comisión de "{r["concepto"]}".')
         if r['tipo'] == 'INGRESO':
             abonos[(r['hoja'], r['fecha'], round(r['monto'], 2))] = (fila, i)
     # interés = abono - cargo, en su propia sección

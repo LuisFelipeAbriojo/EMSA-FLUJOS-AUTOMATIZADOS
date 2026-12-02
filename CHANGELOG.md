@@ -20,6 +20,11 @@
 - Las fórmulas que apuntan a otro libro quedan con su valor guardado, en vez de salir como `#REF!`.
 
 ### Agregado
+- Las transferencias al exterior en dólares de **BCP (24)** e **IBK (20)** traen la comisión adentro: el armado deja
+  la transferencia neta y pasa la comisión a GASTOS BANCARIOS como "COM TRANSF EXTERIOR". BIF la cobra en otra fila y
+  no se resta. Los montos viven en `config.toml`.
+- Si el libro bancos ya trae la categoría de cada movimiento (columna COD_FCAJA, como ELSA), esa manda sobre el modelo.
+  Lo que el modelo había propuesto queda como alternativa.
 - Las hojas por cuenta del Excel clasificado traen una columna CATEGORIA con lista desplegable y una columna EXCLUIR.
   Se puede corregir ahí o en MOVIMIENTOS; si se cambió en los dos lados, manda la hoja de la cuenta.
 - **EXCLUIR:** un movimiento con SI no entra al flujo. Queda tachado y al final de su hoja, y el armado lo lista en las

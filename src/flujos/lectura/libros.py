@@ -118,6 +118,7 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
         c['CONCEPTO'] = _columna_concepto(n)
         cch = next((j for j, x in enumerate(n) if x.startswith('CH/')), None)
         cop = next((j for j, x in enumerate(n) if 'OPERACION' in x), None)
+        ccat = next((j for j, x in enumerate(n) if x.replace(' ', '_') == 'COD_FCAJA'), None)  # ELSA ya clasifica
         texto_cab = ' '.join(norm(x) for r in filas[:i0] for x in r if x is not None)
         cuenta = next((m.group(0) for m in [re.search(r'(CTA|CUENTA)[^/]*?N\S*\s*[\d\- ]{6,}', texto_cab)] if m), '')
         mon = moneda(ws.title, texto_cab)
@@ -214,7 +215,8 @@ def leer_con_overnights(ruta: str, anio: int, mes: int,
                                  f'por su ubicación (revisar la fecha).').strip()
             base = dict(empresa=empresa, hoja=ws.title, cuenta=cuenta, banco=banco(ws.title), moneda=mon,
                         fecha=f_orig or f, concepto=concepto, cheque=r[cch] if cch is not None else None,
-                        operacion=r[cop] if cop is not None else None, fila_origen=k, aviso=aviso)
+                        operacion=r[cop] if cop is not None else None, fila_origen=k, aviso=aviso,
+                        categoria_libro=str(r[ccat]).strip() if ccat is not None and r[ccat] else None)
             # BBVA y otros: el ITF viene en la misma fila que el movimiento (DEBE y HABER a la vez, ~0.005%)
             itf = None
             if d and h and min(d, h) / max(d, h) <= 0.0001:

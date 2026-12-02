@@ -6,7 +6,7 @@ import re
 import pandas as pd
 
 from flujos.config import cargar
-from flujos.lectura.normalizar import norm
+from flujos.lectura.normalizar import categoria, norm
 
 
 def aplicar_reglas(mov: pd.DataFrame, pred: pd.DataFrame) -> pd.DataFrame:
@@ -25,6 +25,26 @@ def aplicar_reglas(mov: pd.DataFrame, pred: pd.DataFrame) -> pd.DataFrame:
         cambia = calza & (pred.categoria != regla['categoria'])
         pred.loc[cambia, 'alternativa'] = pred.loc[cambia, 'categoria']
         pred.loc[calza, ['categoria', 'confianza', 'origen']] = [regla['categoria'], 0.95, 'regla']
+    return pred
+
+
+def aplicar_categoria_libro(mov: pd.DataFrame, pred: pd.DataFrame) -> pd.DataFrame:
+    """El libro de ELSA ya trae la categoría de cada movimiento (COD_FCAJA): esa manda sobre el modelo y las reglas.
+
+    El ITF que venía en la misma fila de otro movimiento no hereda la categoría de esa fila.
+    """
+    if 'categoria_libro' not in mov:
+        return pred
+    pred = pred.copy()
+    libro = mov.categoria_libro.reset_index(drop=True)
+    calza = libro.notna() & (libro.astype(str).str.strip() != '')
+    if 'itf_misma_fila' in mov:
+        calza &= mov.itf_misma_fila.reset_index(drop=True).fillna(0).astype(int) == 0
+    nueva = libro[calza].map(categoria)
+    cambia = calza & (pred.categoria != libro.map(lambda x: categoria(x) if isinstance(x, str) else x))
+    pred.loc[cambia, 'alternativa'] = pred.loc[cambia, 'categoria']
+    pred.loc[calza, 'categoria'] = nueva
+    pred.loc[calza, ['confianza', 'origen']] = [1.0, 'libro']
     return pred
 
 

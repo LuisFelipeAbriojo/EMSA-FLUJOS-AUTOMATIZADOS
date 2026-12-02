@@ -61,6 +61,10 @@ bancos_en_dolares_por_defecto = ["PICH", "SANT", "GNB", "BCI"]
 "TRANSF EXTERIOR" = "TRANSF. EXTERIOR"
 "TRANSF. EXT." = "TRANSF. EXTERIOR"
 "TRANSF EXTERIOR (FLETES Y RPTOS)" = "TRANSF. EXTERIOR"
+"TRANSF EXTERIOR - REPUESTOS" = "TRANSF. EXTERIOR REPUESTOS"
+"TRANSF EXTERIOR - MONTACARGAS" = "TRANSF. EXTERIOR MONTACARGAS"
+"INGRESOS POR VENTAS" = "INGRESOS POR VENTA"
+"LETRA" = "LETRAS"
 "PAGO DE DETRACCIONES" = "PAGO DETRACCIONES"
 "INGESOS POR ALQUILER" = "INGRESOS POR ALQUILER"
 "DEVOLUCIONES - OTROS EGRESOS" = "DEVOLUCIONES / OTROS EGRESOS"
@@ -81,6 +85,12 @@ bancos_en_dolares_por_defecto = ["PICH", "SANT", "GNB", "BCI"]
 # Categorías que se pagan pocas veces al año (CTS en mayo y noviembre): su sección existe en el flujo pero suele
 # estar vacía, así que el histórico no las tiene y el modelo no las conoce. Si el concepto calza con `patron` y no con
 # `excluir`, la categoría la pone la regla. Lo excluido (transferencias, comisiones...) lo sigue clasificando el modelo.
+# Comisión que el banco cobra dentro de cada transferencia al exterior (USD). En el flujo se separa:
+# la transferencia queda neta y la comisión va a GASTOS BANCARIOS. BIF la cobra en otra fila: no se resta.
+[comision_transf_exterior]
+BCP = 24
+IBK = 20
+
 [[reglas]]
 categoria = "PAGO CTS"
 tipo = "EGRESO"

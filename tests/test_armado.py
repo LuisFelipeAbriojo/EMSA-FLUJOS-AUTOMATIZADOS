@@ -533,3 +533,39 @@ def test_sin_seccion_de_intereses_el_overnight_va_a_otros_ingresos():
     assert [f.debe for f in contenido[0]] == [100000.0]
     assert [f.debe for f in contenido[1]] == [7.13]
     assert [f.haber for f in contenido[2]] == [100000.0]
+
+
+def _hoja_con(secciones):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'BCP US$'
+    ws.append(['FECHA', 'CONCEPTO', 'DEBE', 'HABER'])
+    for f, (titulo, col) in enumerate(secciones):
+        r = 3 + f * 3
+        ws[f'A{r}'] = titulo
+        ws[f'A{r + 1}'] = dt.datetime(2026, 8, 1)
+        ws[f'B{r + 1}'] = 'X'
+        ws[f'E{r + 1}'] = f'=SUM({col}{r + 1}:{col}{r + 1})'
+    return ws, analizar(ws)
+
+
+@pytest.mark.parametrize('hoja, neto, comision', [('BCP$', 976.0, 24.0), ('IBK$', 980.0, 20.0),
+                                                   ('BIF$', 1000.0, None)])
+def test_comision_de_transferencia_al_exterior_va_a_gastos_bancarios(hoja, neto, comision):
+    from flujos.armado.fuentes import repartir
+    ws, e = _hoja_con([('GASTOS BANCARIOS', 'D'), ('TRANSF. EXTERIOR REPUESTOS', 'D')])
+    mov = pd.DataFrame([dict(hoja=hoja, moneda='USD', fecha=dt.date(2026, 9, 3), concepto='HYSTER REPUESTOS',
+                             tipo='EGRESO', monto=1000.0, categoria='TRANSF. EXTERIOR REPUESTOS', fila=9)])
+    contenido, sin_seccion, avisos = repartir(mov, e, set(), [], [hoja], ws, (2026, 9))
+    assert sin_seccion.empty and not avisos
+    assert [f.haber for f in contenido[1]] == [neto]
+    assert [f.haber for f in contenido[0]] == ([comision] if comision else [])
+
+
+def test_transferencia_al_exterior_en_soles_no_separa_comision():
+    from flujos.armado.fuentes import repartir
+    ws, e = _hoja_con([('GASTOS BANCARIOS', 'D'), ('TRANSF. EXTERIOR', 'D')])
+    mov = pd.DataFrame([dict(hoja='BCPS', moneda='PEN', fecha=dt.date(2026, 9, 3), concepto='PAGO', tipo='EGRESO',
+                             monto=1000.0, categoria='TRANSF. EXTERIOR', fila=9)])
+    contenido, _, _ = repartir(mov, e, set(), [], ['BCPS'], ws, (2026, 9))
+    assert contenido[0] == [] and contenido[1][0].haber == 1000.0
