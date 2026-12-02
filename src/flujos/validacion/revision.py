@@ -183,7 +183,14 @@ def total_contra_mensual(wb: Workbook, ev: Evaluador, mensual: str, columna: str
     usadas = set()
     for c in total._cells.values():
         if c.column == col_total and isinstance(c.value, str) and c.value.startswith('='):
-            usadas |= {int(x) for x in re.findall(rf"{re.escape(mensual)}'?!\$?{letra}\$?(\d+)", c.value)}
+            for col, fila in re.findall(rf"{re.escape(mensual)}'?!\$?([A-Z]{{1,3}})\$?(\d+)", c.value):
+                if col == letra:
+                    usadas.add(int(fila))
+                    continue
+                # RENE: TOTAL toma SET!F23 = E23-E51, las transferencias entre cuentas ya netas
+                puente = ws._cells.get((int(fila), column_index_from_string(col)))
+                if puente is not None and isinstance(puente.value, str) and puente.value.startswith('='):
+                    usadas |= {int(x) for x in re.findall(rf"(?<![A-Z!$])\$?{letra}\$?(\d+)", puente.value)}
     faltan = []
     for f in range(7, _fila_de(ws, r'\s*saldo\s+inicial') or fin_mes):
         v = ev._valor_en(mensual, f, col_mes)

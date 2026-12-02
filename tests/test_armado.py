@@ -569,3 +569,15 @@ def test_transferencia_al_exterior_en_soles_no_separa_comision():
                              monto=1000.0, categoria='TRANSF. EXTERIOR', fila=9)])
     contenido, _, _ = repartir(mov, e, set(), [], ['BCPS'], ws, (2026, 9))
     assert contenido[0] == [] and contenido[1][0].haber == 1000.0
+
+
+def test_linea_que_llega_a_total_por_una_celda_puente():
+    """RENE: TOTAL toma SET!D9 = C9 - C10, las transferencias entre cuentas ya netas."""
+    wb = _mensual_y_total(False)
+    m = wb['SETIEMBRE']
+    m['A10'], m['C10'] = 'TRANSF. ENTRE CTAS.', 30.0
+    m['D9'] = '=+C9-C10'
+    m['A11'], m['C11'] = 'TOTAL INGRESOS', '=SUM(C8:C9)'
+    wb['TOTAL']['B9'] = '=+SETIEMBRE!$D$9'
+    lineas, _ = total_contra_mensual(wb, Evaluador(wb), 'SETIEMBRE', 'B')
+    assert lineas.aprobado, lineas.detalle

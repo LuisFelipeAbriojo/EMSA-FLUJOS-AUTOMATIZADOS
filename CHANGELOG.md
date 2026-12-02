@@ -14,6 +14,8 @@
   título, y el interés overnight vuelve a registrarse en el abono.
 - En una hoja sin sección INTERESES OVERNIGHT, el interés overnight va a OTROS INGRESOS y el abono queda como capital
   (REVO SANT$). Antes el abono entraba completo y el interés no se separaba.
+- El control "todas las líneas de la hoja mensual llegan a TOTAL" acepta las que llegan por una celda puente
+  (RENE: TOTAL toma `SET!F23 = E23-E51`, las transferencias entre cuentas ya netas).
 - Una sección con movimientos que ninguna cuenta vincula (ej. PAGO CTS fuera de mayo y noviembre) se vincula a la
   línea de la hoja mensual que tiene su mismo nombre.
 - El saldo inicial del mes nuevo en TOTAL siempre sigue al saldo final del mes anterior, aunque la columna ya trajera otra fórmula.
